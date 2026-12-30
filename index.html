@@ -1090,6 +1090,7 @@ button,select,input{font:inherit;color:inherit}
 @media(max-width:699px){#bar{height:auto;flex-wrap:wrap;padding:5px 8px;gap:5px 4px}#bar b,#bar .vw,#bar .lg,#bar .sp{display:none}#bar .sg{margin-right:auto}#bar button{padding:9px 10px}#bar .sg button{padding:7px 12px}#bar .nxs{order:9;flex:1 0 100%}#bar .nxs:not(:has(.nx:not([hidden]))){display:none}#bar .nx{flex:1}#guide{right:8px;top:8px;bottom:8px;width:auto;left:8px}
 #app.M #clock,#app.M #cap{display:none}#app.M{width:100%;height:100%;border-radius:0}#app.M #pg{width:361px;margin:0 auto}#app.M #nav{padding-bottom:env(safe-area-inset-bottom)}#toast{bottom:92px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.bell{box-sizing:content-box;padding:9px;margin:-9px;cursor:pointer}
 </style></head>
 <body><header id="bar" aria-label="Prototype controls"><b>Invest prototype</b><span class="tag">Sample data</span><span class="sp"></span><span class="nxs"><button class="nx" id="nx" hidden></button><button class="nx" id="nx2" hidden></button></span><span class="sg vw" role="group" aria-label="Screen"><button data-v="M">Phone</button><button data-v="W">Web</button></span><span class="sg" role="group" aria-label="Customer"><button data-c="old">Existing<span class="lg"> customer</span></button><button data-c="new">New<span class="lg"> customer</span></button></span><button data-x="restart">Restart</button><button data-x="guide" id="gb" aria-expanded="false">What is inside</button></header>
 <main id="stage"><div id="app"><div id="cap"></div><div id="clock"></div><nav id="nav" aria-label="Main"></nav><div id="scr"><div id="pg"></div></div></div><aside id="guide" aria-label="What is inside" hidden></aside></main><div id="toast" role="status"></div>
@@ -1179,12 +1180,12 @@ function pick(k){
 }
 function nav(to,q){
   if(to==='<')return goBack();
-  let m=to.match(BUYS);if(m){to=m[1];q={id:m[2],...q}}
-  m=to.match(/^Factsheet · (.+)$/);if(m){to='Factsheet';q={id:FACT[m[1]]||m[1],...q}}
   go(to,q||{});
 }
 function go(k,q={},o={}){
   if(H[hi])H[hi].y=$('#scr').scrollTop;
+  let m=k.match(BUYS);if(m){k=m[1];q={id:m[2],...q}}
+  m=k.match(/^Factsheet · (.+)$/);if(m){k='Factsheet';q={id:FACT[m[1]]||m[1],...q}}
   k=pick(k);const e={k,q,y:0};
   if(o.replace&&hi>=0){H[hi]=e}else{H=H.slice(0,hi+1);H.push(e);hi++}
   try{history[o.replace?'replaceState':'pushState']({i:hi},'',hash())}catch(x){}
@@ -1348,15 +1349,16 @@ function markets(){const g=group(['All markets','US','UK · LSE']);if(g){const m
 const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 const LAB={6:{'1W':['21 Dec','22 Dec','23 Dec','24 Dec','28 Dec','29 Dec'],'1M':['30 Nov','6 Dec','12 Dec','18 Dec','23 Dec','29 Dec'],'3M':['Oct','15 Oct','Nov','15 Nov','Dec','29 Dec'],'6M':['Jul','Aug','Sep','Oct','Nov','Dec'],All:['2021','2022','2023','2024','2025','2026']},5:{'1Y':['Jan','Apr','Jul','Oct','Dec'],All:['2022','2023','2024','2025','2026']}};
 function redraw(v,seed,rise=1,own){
-  const u=$('use',v);if(!u)return;const src=document.getElementById(u.getAttribute('href').slice(1)),vb=v.viewBox.baseVal,W=vb.width,HH=vb.height,ps=$$('path',src),grid=ps.slice(0,-2),area=ps[ps.length-2].getAttribute('fill'),line=ps[ps.length-1].getAttribute('fill');
-  if(!v._o)v._o=v.innerHTML;if(own){v.innerHTML=v._o;return}
+  if(!v._o){const u=$('use',v);if(!u)return;v._o=v.innerHTML;v._h=u.getAttribute('href').slice(1)}
+  const src=document.getElementById(v._h),vb=v.viewBox.baseVal,W=vb.width,HH=vb.height,ps=$$('path',src),grid=ps.slice(0,-2),area=ps[ps.length-2].getAttribute('fill'),line=ps[ps.length-1].getAttribute('fill');
+  if(own){v.innerHTML=v._o;return}
   const r=rnd(seed*7919+11),n=20,a=rise>=0?.8:.25,z=rise>=0?.17:.72,pt=[];for(let i=0;i<n;i++){const t=i/(n-1);pt.push([+(t*W).toFixed(1),+((a+(z-a)*t+(i&&i<n-1?(r()-.5)*.22:0))*HH).toFixed(1)])}
   const l='M'+pt.map(p=>p.join(' ')).join('L');
   v.innerHTML=grid.map(g=>g.outerHTML).join('')+`<path fill="${area}" d="${l}L${W} ${HH}L0 ${HH}Z"/><path d="${l}" fill="none" stroke="${line}" stroke-width="${grid.length?2.7:2.2}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 const hashN=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))%100000,7);
 function chart(id,same){
-  const g=group(['1W','1M','3M'])||group(['1M','1Y','All']);const v=$$('svg',pg).filter(s=>s.viewBox.baseVal.width>300&&$('use',s))[0];if(!v)return;
+  const g=group(['1W','1M','3M','6M','1Y','All'])||group(['1M','1Y','All']);const v=$$('svg',pg).filter(s=>s.viewBox.baseVal.width>300&&$('use',s))[0];if(!v)return;
   const base=g&&txt(g.find(p=>getComputedStyle(p).color==='rgb(255, 255, 255)')||g[0]),axis=v.nextElementSibling,ls=axis?[...axis.children].filter(x=>x.tagName==='P'):[],o=ls.map(txt),seed=hashN(id||'all'),rise=id&&PR[id]?PR[id].m1:1;
   const draw=n=>{const own=n===base&&same;redraw(v,seed+n.length*101+n.charCodeAt(0)*7+(n.charCodeAt(1)||0),/^1[WM]$/.test(n)?rise:1,own);const L=(LAB[ls.length]||{})[n];ls.forEach((p,i)=>p.textContent=n===base||!L?o[i]:L[i])};
   if(!same)draw(base||'1Y');if(g)chips([g],base,draw);
@@ -1368,8 +1370,24 @@ function legend(l){const f=T('US equity')||T('Equity');if(!f)return;const row=f.
 function common(k){
   topFilter();if(k!=='Search results'&&!/^Filter/.test(k))searchField();markets();
   $$('[data-go="Prototype · Document"]',pg).forEach(e=>{if(e.dataset.go)e._q={}});
+  wide();const out='Prototype · Outside Invest',h=$('.pt',pg);if(h&&k!==out){const a=T('S',h),b=$('use[href="#s0"]',h);if(a)link(up(a),out).setAttribute('aria-label','Your profile');if(b){const s=b.closest('svg');s.classList.add('bell');link(s,out).setAttribute('aria-label','Notifications')}}
   PS().forEach(p=>{if(/ ›$|^‹$/.test(txt(p)))p.classList.add('tp')});
 }
+const BUSY='[data-go],[data-do],input,select';
+const card=e=>{const c=getComputedStyle(e);return parseFloat(c.borderRadius)>=8&&(parseFloat(c.borderTopWidth)>0||!/, 0\)$|transparent/.test(c.backgroundColor))};
+function wide(){
+  const tile=x=>{const b=x.parentElement,w=b.offsetWidth;return b.children.length===1&&w>=22&&w<=60&&Math.abs(w-b.offsetHeight)<=6&&parseFloat(getComputedStyle(b).borderRadius)>=5};
+  $$('p',pg).forEach(x=>{
+    const t=tile(x);if(x.closest(BUSY+',.pt')||!t&&!$('.arr',x)&&!/^(›|View|View ›)$/.test(txt(x)))return;let best,a;
+    for(let e=x.parentElement;e&&e!==pg&&e.offsetHeight<180&&PS(e).length<=5;e=e.parentElement){
+      const l=$$(BUSY,e);if(!l.length)continue;a=a||l[0];
+      if(a.tagName!=='P'||!l.every(y=>y.dataset.go&&y.dataset.go===a.dataset.go&&JSON.stringify(y._q||0)===JSON.stringify(a._q||0)))break;
+      if(!best||card(e))best=e;
+    }
+    if(best)link(best,a.dataset.go,a._q);
+  });
+}
+HK['Learn article — market moves']=()=>PS().forEach(p=>{if(/ ›$/.test(txt(p))&&!p.closest(BUSY))link(p,'Learn')});
 const HS={VOO:'US equities · ETF',GM:'Diversified · Portfolio',GLD:'Commodity · ETF'};
 const hsub=id=>HS[id]||`${PR[id].cls} · ${{Cash:'Fund',Gold:'ETF'}[PR[id].k]||PR[id].k}`;
 const hpc=id=>pc((S.h[id].v/S.h[id].c-1)*100);
@@ -1384,6 +1402,7 @@ HK.Overview=()=>{
   const f=up(T('Available cash'),2),line=f.previousElementSibling;let at=f;(ZA()?['ZAR','USD']:['USD']).forEach(c=>{const s=line.cloneNode(true),r=wrow(c);at.after(s,r);at=r});at.after(line.cloneNode(true));
   const l=rows()[0],ids=HI().sort((x,y)=>hv(y)-hv(x));if(ids.length){l.show(ids);fillH(l,ids)}else{l.empty('You don’t have any investments yet.')}
   shares();chart('all',S.cust==='old');
+  const wi=$('use[href="#s1"]',pg);if(wi){const s=wi.closest('svg');s.classList.add('bell');link(s,'Wallet',{id:ZA()?'ZAR':'USD'}).setAttribute('aria-label','Your wallet')}
   const w=TR(/saved investments ›$/);if(w){set(w,`${S.watch.length} saved investment${S.watch.length===1?'':'s'}  ›`);link(up(w),'Discover · Watchlist')}
   const x=T('Explore your portfolio ›');if(x)link(up(x),'Ask Tara');
 };
@@ -1479,7 +1498,12 @@ function feeRows(id){
   if(a){if(t.adp)set(valOf(a),t.adp);else hide(up(a))}else if(t.adp&&p){const r=up(p).cloneNode(true),q=PS(r);set(q[0],'Advisory fee');set(q[q.length-1],t.adp);up(p).after(r)}
   const o=TR(/^On R1,000: /);if(o)set(o,t.on);
 }
-function starLine(id){const p=TR(/^[☆★] (Add to|On) watchlist$/);if(!p)return;const put=()=>{p.textContent=S.watch.includes(id)?'★  On watchlist':'☆  Add to watchlist'};put();act(up(p).children.length===1?up(p):p,()=>{watch(id);put()})}
+function starLine(id){
+  const p=TR(/^[☆★] (Add to|On) watchlist$/),u=$('use[href="#ss"]',pg),v=u&&u.closest('svg');if(!p&&!v)return;
+  if(v){v.classList.add('bell');v.insertAdjacentHTML('beforeend','<path fill="#1e3a5f" d="M11 2.750L13.570 7.970L19.250 8.800L15.120 12.830L16.130 18.520L11 15.860L5.870 18.520L6.870 12.830L2.750 8.800L8.430 7.970Z"/>')}
+  const put=()=>{const y=S.watch.includes(id);if(p)p.textContent=y?'★  On watchlist':'☆  Add to watchlist';if(v){v.lastElementChild.style.display=y?'':'none';v.setAttribute('aria-label',y?'On watchlist':'Add to watchlist')}},f=()=>{watch(id);put()};
+  put();if(p)act(up(p).children.length===1?up(p):p,f);if(v)act(v,f);
+}
 function product(q,t){
   const own=OWN[t.split(' · ')[0]],id=q.id||own,o=PR[own],p=PR[id],same=id===own,w=wc(id);
   if(!same){
@@ -1607,11 +1631,11 @@ ADD['Transfer details']={from:'Order details',hook(q){const x=S.cash.find(y=>y.i
   const e=T('Estimated total due');set(e,i?done?'Added to your wallet':'On its way':'You receive');set(valOf(e),fm(x.a-(x.fee||0),x.cur));set(T('Order type'),'Date');set(valOf(T('Date')),dt(x.d));setV('Order reference',x.ref||'V22-472819');set(T('Order reference'),'Reference');set(TR(/^Price and final quantity/),done?'':i?'We’ll notify you when your funds are received and available to invest.':'We’ll let you know when the payment is processed.')}};
 const sel_=(p,o,v,on)=>{const b=p.parentElement;return choose(p,o,v,on,b)};
 const total=l=>{const z=l.filter(x=>x.cur==='ZAR').reduce((a,x)=>a+x.tot,0),u=l.filter(x=>x.cur==='USD').reduce((a,x)=>a+x.tot,0);return[z?fm(z,'ZAR'):'',u?fm(u,'USD'):''].filter(Boolean).join(' + ')||fm(0,BASE())};
-function tools(n,names,apply,more){
-  const st={f:'All',y:'2026',s:'Newest first'},g=group(names,n),yr=PS().filter(p=>txt(p)==='2026')[n],so=PS().filter(p=>txt(p)==='Sort')[n],ex=PS().filter(p=>/^(Export|Download)/.test(txt(p)))[n],up_=()=>apply(st);
+function tools(n,names,apply,more,sorts=['Newest first','Oldest first','Largest amount']){
+  const st={f:'All',y:'2026',s:'Newest first'},g=group(names),yr=PS().filter(p=>txt(p)==='2026')[n],so=PS().filter(p=>txt(p)==='Sort')[n],ex=PS().filter(p=>/^(Export|Download)/.test(txt(p)))[n],up_=()=>apply(st);
   const C=chips([more?g.slice(0,-1):g],'All',x=>{st.f=x;if(more){const m=g[g.length-1];set(m,'More');m.parentElement.style.background=OFF.bg;m.style.color=OFF.c;ms.selectedIndex=0}up_()});let ms;
   if(more){const m=g[g.length-1];ms=sel_(m,['More',...more],'More',v=>{if(v==='More')return C.sel('All');C.ps.forEach(p=>{p.parentElement.style.background=OFF.bg;p.style.color=OFF.c});set(m,v);m.parentElement.style.background=ON.bg;m.style.color=ON.c;m.parentElement.style.width='auto';m.parentElement.style.padding='0 12px';st.f=v;up_()})}
-  if(yr)sel_(yr,['2026','2025'],'2026',v=>{st.y=v;set(yr,v);up_()});if(so)sel_(so,['Newest first','Oldest first','Largest amount'],'Newest first',v=>{st.s=v;up_()});if(ex)act(ex.parentElement,()=>toast('In the app, this downloads the list'));
+  if(yr)sel_(yr,['2026','2025'],'2026',v=>{st.y=v;set(yr,v);up_()});if(so)sel_(so,sorts,'Newest first',v=>{st.s=v;up_()});if(ex)act(ex.parentElement,()=>toast('In the app, this downloads the list'));
   up_();return st;
 }
 const order=(l,s,amt)=>s==='Oldest first'?[...l].reverse():s==='Largest amount'?[...l].sort((a,b)=>amt(b)-amt(a)):l;
@@ -1642,7 +1666,8 @@ HK['Holdings · Income & fees']=()=>{
 };
 HK['Holdings · Statements']=()=>{
   const h=['Monthly statements','Trade confirmations','Tax certificates'].map(t=>T(t)&&PS().filter(p=>txt(p)===t).map(p=>up(p,2)).find(e=>/PDF/.test(e.textContent))),n=V==='W'?['All','Statements','Trade confirmations','Tax certificates']:['All','Statements','Trades','Tax'];
-  tools(0,n,st=>h.forEach((e,i)=>{if(e)e.style.display=st.y==='2025'?'none':st.f==='All'||n.indexOf(st.f)===i+1?'':'none'}));
+  const kids=(e,f)=>e?[...e.children].filter(f):[],rs=h.map(e=>kids(e,x=>x.dataset.go)),se=h.map(e=>kids(e,x=>x.tagName==='I')),none=el('<p class="none">No documents in 2025.</p>');h.find(Boolean).before(none);
+  tools(0,n,st=>{none.style.display=st.y==='2025'?'':'none';h.forEach((e,i)=>{if(!e)return;e.style.display=st.y==='2025'?'none':st.f==='All'||n.indexOf(st.f)===i+1?'':'none';if(V==='M')(st.s==='Oldest first'?[...rs[i]].reverse():rs[i]).forEach((r,j)=>se[i][j].after(r))})},null,['Newest first','Oldest first']);
   PS().filter(p=>/^PDF ↓$/.test(txt(p))).forEach(p=>act(p,()=>toast('In the app, this downloads the PDF')));const t=T('Tax certificate ›');if(t)link(btnOf(t),'Prototype · Document');
 };
 const reserved=c=>r2(S.orders.filter(o=>o.st==='Pending'&&o.side==='Buy'&&o.cur===c).reduce((a,o)=>a+o.tot,0));
@@ -1711,7 +1736,7 @@ ADD['Security code']={from:'KYC · your details',hook(){
   const w=wd(),c=w.cur,b0=bankOf(w);if(!b0||!w.a)return go('Withdraw money',{},{replace:1});let code='';
   const F_=form('Security code','Enter the code we sent you',[['6-digit code',p=>field(p,{v:'',ph:'000000',mode:'numeric',max:6,label:'6-digit code',on:(v,i)=>{i.value=v.replace(/\D/g,'');code=i.value;ck()},enter:()=>{if(code.length===6)ok()}})]],`We sent it to your phone. It protects your withdrawal of ${fm(w.a,c)} to ${bankS(b0)}. In this prototype, any six digits work.`,'Confirm withdrawal');hide(F_.bar,F_.st);F_.out[0].classList.add('code');
   const b=btn(T('Confirm withdrawal')),ck=()=>off(b,code.length!==6),ok=()=>{const x={id:'c'+(++S.n),d:NOW,k:'out',a:w.a,fee:WF(c),cur:c,st:'Pending',to:bankS(b0)};S.w[c]=r2(S.w[c]-w.a);S.cash.unshift(x);S.wd=null;const i=H.slice(0,hi).map(e=>e.k).lastIndexOf('Withdraw money');if(i>=0){H=H.slice(0,i+2);hi=i+1}go('Withdrawal submitted',{id:x.id},{replace:1})};act(b,ok);ck()}};
-const DONE=(p,y)=>{if(y&&p){const f=p.firstChild;f.data=f.data.replace(/^[○●]/,'✓')}};
+const DONE=(p,y)=>{if(!y||!p)return;const f=p.firstChild,s=/^[○●]/.test(f.data)?f:PS(up(p)).concat(PS(up(p,2))).filter(x=>/^[○●]$/.test(txt(x))).map(x=>x.firstChild)[0];if(s)s.data=s.data.replace(/^[○●]/,'✓')};
 HK['First investment']=()=>{
   if(!isNew()||HI().length)return isNew()?go('Overview',{},{replace:1}):null;const n=['1','2','3'].map(x=>PS().find(p=>txt(p)===x&&p.parentElement.children.length===1)),ok=[S.kyc&&S.risk,S.cash.some(x=>x.k==='in'),S.orders.length];ok.forEach((y,i)=>{if(y)n[i].textContent='✓'});
   const go1=()=>{S.after=null;go(S.kyc||S.risk?checks():'Set up investing')},b=btn(PS().filter(p=>txt(p)==='Set up investing').pop()),t=PS().filter(p=>txt(p)==='Set up investing'),row=p=>up(p,2);
@@ -1719,8 +1744,11 @@ HK['First investment']=()=>{
   if(S.kyc){const w=up(T('Get started'),2),c=w.cloneNode(false);(ZA()?['ZAR','USD']:['USD']).forEach((x,i)=>{if(i)c.appendChild(el('<i class="wl"></i>'));c.appendChild(wrow(x))});w.before(c)}
   if(ok[0]){set(t[t.length-1],ok[1]||cash()?'Explore investments':'Add money');link(b,ok[1]||cash()?'Discover':'Add money')}else act(b,go1);
 };
-HK['Set up investing']=()=>{DONE(TR(/Confirm your identity$/),S.kyc);DONE(TR(/Investment profile$/),S.risk);DONE(TR(/Review agreements$/),S.kyc);act(btn(T('Continue')),()=>go(checks()))};
-['Investment checks — both due','Investment checks — KYC due'].forEach(k=>HK[k]=()=>{act(btn(T('Complete KYC')),()=>{S.kf=null;go('Where you live')})});
+HK['Set up investing']=()=>{DONE(TR(/Confirm your identity$/),S.kyc);DONE(TR(/Investment profile$/),S.risk);DONE(TR(/Review agreements$/),S.kyc);act(btn(T('Continue')),()=>go(checks()));checkCards()};
+function tickBox(p,yes,on){let b=p;while(!card(b))b=b.parentElement;const f=p.firstChild,bg=getComputedStyle(b).backgroundColor,put=()=>{f.data=(yes?'●':'○')+f.data.slice(1);b.style.background=yes?bg:'#fff';b.style.boxShadow=yes?'':'inset 0 0 0 1px #dde4e8';b.setAttribute('aria-pressed',yes);on(yes)};act(b,()=>{yes=!yes;put()});put()}
+const startKyc=()=>{S.kf=null;go('Where you live')};
+function checkCards(){[[/Confirm your identity$|^Identity verification \(KYC\)$/,startKyc],[/Investment profile$|^Risk assessment$/,()=>go('Risk assessment · goals')],[/Review agreements$/,()=>go(checks())]].forEach(([r,f])=>{let e=TR(r);while(e&&e!==pg&&!card(e))e=e.parentElement;if(e&&e!==pg&&PS(e).length<6&&!PS(e).some(p=>/^✓|^Complete$/.test(txt(p))))act(e,f)})}
+['Investment checks — both due','Investment checks — KYC due'].forEach(k=>HK[k]=()=>{act(btn(T('Complete KYC')),startKyc);checkCards()});
 const LIVE=()=>{const c=CTRY[S.kf.c];return S.kf.us?'us':S.kf.cit==='US'?'cit':c.no?S.kf.c==='US'?'live':'no':''};
 function steps(n){const st=TR(/^Step \d of \d$/),bar=st.previousElementSibling,b=[...bar.children],on=b[0],of=b.find(x=>x.className!==on.className);set(st,`Step ${n} of 4`);const o=of&&of.cloneNode(false);if(o)S._o=o.className;bar.innerHTML='';for(let i=1;i<=4;i++){const e=on.cloneNode(false);if(i>n)e.className=S._o||on.className;if(i>n&&!S._o)e.style.opacity=.25;e.style.flex='1 1 0';e.style.width='auto';e.style.minWidth='0';bar.appendChild(e)}}
 ADD['Where you live']={from:'KYC · your details',hook(){
@@ -1735,14 +1763,14 @@ ADD['Can’t invest']={from:'Order not completed',hook(){const k=S.kf=S.kf||{c:S
   const a=T('Investment'),b=T('Status');set(a,'Country');set(valOf(a),CTRY[k.c].n);set(b,'Citizenship');set(valOf(b),CTRY[k.cit].n);const x=T('Review order'),y=T('View activity');set(x,l==='no'?'Change my country':'Change my answers');set(y,'Back to Invest');act(btn(x),goBack);link(btn(y),'Overview')}};
 HK['KYC · your details']=HK['KYC · details']=()=>{steps(2);[['Legal name','Confirm your full legal name'],['Date of birth','DD / MM / YYYY'],['Residential address','Confirm your address']].forEach(([l,h],i)=>{S.kd=S.kd||{};field(val(l),{v:S.kd[l]||'',ph:h,label:l,on:v=>S.kd[l]=v,mode:i===1?'numeric':''})});const c=val('Country of residence');set(c,CTRY[S.ctry].n);act(up(c),()=>go('Where you live'));link(btn(T('Continue')),'KYC · verify identity')};
 HK['KYC · verify identity']=()=>{steps(3);if(!ZA())set(TR(/^● National ID$/),'●  National ID').firstChild;options();const u=T('Upload or capture document'),b=up(u),d=()=>{set(u,'✓  Document added');set(u.nextElementSibling,'Tap to replace it.')};act(b,()=>{S.doc=1;d()});if(S.doc)d();link(btn(T('Continue')),'KYC · review and submit')};
-HK['KYC · review and submit']=HK['KYC · review']=()=>{steps(4);setV('Country of residence',CTRY[S.ctry].n);const t=T('Submit verification'),e=T('Edit details');link(btn(e),'KYC · your details');act(btn(t),()=>{S.kyc=true;go('KYC · verified',{},{replace:1})})};
+HK['KYC · review and submit']=HK['KYC · review']=()=>{steps(4);setV('Country of residence',CTRY[S.ctry].n);const t=T('Submit verification'),e=T('Edit details');link(btn(e),'KYC · your details');act(btn(t),()=>{S.kyc=true;go('KYC · verified',{},{replace:1})});const q=TR(/^[●○] Confirm information$/);if(q)tickBox(q,true,v=>off(btn(t),!v))};
 HK['KYC · verified']=()=>{act(btn(T('Continue')),()=>{if(isNew()&&!S.risk)return go('Investment checks — risk due');go(isNew()?'Investment checks complete':'Investment checks — risk due')})};
-HK['Investment checks — risk due']=()=>{};
+HK['Investment checks — risk due']=()=>checkCards();
 const riskOf=()=>{const r=S.rk||{};return /uncomfortable/.test(r.c||'')||/Within 3/.test(r.t||'')?'Cautious':/larger/.test(r.c||'')&&!/3–5/.test(r.t||'')?'Growth':'Balanced'};
 const RKT={Cautious:['Your responses indicate that you prefer smaller fluctuations and more stability, even if growth is slower.',0],Balanced:['',2],Growth:['Your responses indicate a willingness to accept larger fluctuations in return for a chance of higher growth.',4]};
 HK['Risk assessment · goals']=()=>{S.rk=S.rk||{g:'Grow my wealth',t:'5 years or more',e:'I’ve invested before',c:'I could tolerate some volatility'};const g=options((n,i)=>{S.rk[i?'t':'g']=n});g[0].pick(S.rk.g);if(g[1])g[1].pick(S.rk.t)};
 HK['Risk assessment · experience']=()=>{S.rk=S.rk||{};const g=options(n=>{S.rk.e=n});if(S.rk.e)g[0].pick(S.rk.e);const p=T('Choose an amount range')||val('Amount you can afford to invest');if(p){const o=ZA()?['Up to R500 a month','R500 to R2,000 a month','R2,000 to R10,000 a month','More than R10,000 a month']:['Up to $50 a month','$50 to $200 a month','$200 to $1,000 a month','More than $1,000 a month'];const b=up(p);choose(p,[txt(p),...o],S.rk.a||'',v=>{S.rk.a=v;set(p,v)},b);if(S.rk.a)set(p,S.rk.a)}
-  const e=TR(/^[●○] Emergency savings in place$/);if(e){const b=up(e),f=e.firstChild;S.rk.m=S.rk.m!==false;const bg=getComputedStyle(b).backgroundColor,put=()=>{f.data=(S.rk.m?'●':'○')+f.data.slice(1);b.style.background=S.rk.m?bg:'#fff';b.setAttribute('aria-pressed',S.rk.m)};act(b,()=>{S.rk.m=!S.rk.m;put()});put()}};
+  const e=TR(/^[●○] Emergency savings in place$/);if(e)tickBox(e,S.rk.m!==false,v=>{S.rk.m=v})};
 HK['Risk assessment · comfort']=()=>{S.rk=S.rk||{};const g=options(n=>{S.rk.c=n});if(S.rk.c)g[0].pick(S.rk.c)};
 HK['Your risk profile']=()=>{const r=S.rk?riskOf():S.risk||'Balanced',[t,i]=RKT[r],n=T('Balanced');if(r!=='Balanced'){set(n,r);const b=[...n.nextElementSibling.children],a=b[0].className,z=b[2].className;b.forEach((e,j)=>e.className=j===i?z:a);set(TR(/^Your responses indicate/),t);const q=TR(/balanced risk profile/);if(q)set(q,txt(q).replace('balanced',r.toLowerCase()))}act(btn(T('Save profile & continue')),()=>{S.risk=r;go(checks())})};
 HK['Investment checks complete']=()=>{const b=btn(T('Continue to investment')),a=S.after;act(b,()=>{S.after=null;if(a)go(a.k,a.q||{});else if(isNew()&&!cash())go('Add money');else go(isNew()&&!HI().length?'Discover':'Overview')});if(!a&&isNew()&&!cash())set(T('Continue to investment'),'Add money')};
@@ -1806,7 +1834,7 @@ HK['Goal · Link · Select holding']=()=>{const g=glink(),c=btn(T('Continue'));i
   goalPick(g.n,n=>{S.gl={n,max:GV[n],a:Math.min(5000,GV[n])}});goalTexts()};
 const short=n=>GH[n]==='VOO'?'VOO':n;
 HK['Goal · Link · Set allocation']=()=>{const g=glink(),b=BASE(),c=btn(T('Review allocation')),nt=TR(/^This is a goal allocation/),nt0=txt(nt);set(TR(/^Assign part or all/),`Assign part or all of your available ${short(g.n)} holding.`);setV('Available to link',f0(g.max,b));
-  const ps=['25%','50%','75%','All'].map(t=>T(t)),upd=n=>{g.a=n;const e=!n?'Enter an amount.':n>g.max?`You can link up to ${f0(g.max,b)}.`:'';say(nt,e||nt0,e&&RED);off(c,e)},i=money(T('R5,000.00'),{v:g.a,cur:()=>b,on:upd,label:'Amount to link'});ps.forEach((p,k)=>{p.classList.add(p.parentElement.children.length===1?'tp':'tl');act(p.parentElement.children.length===1?up(p):p,()=>i.put(r2(g.max*[.25,.5,.75,1][k])))});upd(g.a);goalTexts()};
+  const ps=['25%','50%','75%','All'].map(t=>T(t)),part=k=>r2(g.max*[.25,.5,.75,1][k]),box=p=>p.parentElement.children.length===1?up(p):p,upd=n=>{g.a=n;ps.forEach((p,k)=>{const y=n===part(k),b=box(p);if(b===p){p.style.color=y?GREEN:'';p.style.fontWeight=y?600:''}else{b.style.background=y?ON.bg:'';b.style.borderColor=y?ON.bg:'';p.style.color=y?ON.c:''}b.setAttribute('aria-pressed',y)});const e=!n?'Enter an amount.':n>g.max?`You can link up to ${f0(g.max,b)}.`:'';say(nt,e||nt0,e&&RED);off(c,e)},i=money(T('R5,000.00'),{v:g.a,cur:()=>b,on:upd,label:'Amount to link'});ps.forEach((p,k)=>{p.classList.add(p.parentElement.children.length===1?'tp':'tl');act(box(p),()=>i.put(part(k)))});upd(g.a);goalTexts()};
 HK['Goal · Link · Review allocation']=()=>{const g=glink(),b=BASE(),G=goal(),v=(G.v||0)+g.a;$$('[data-go="Goal · Link · Confirmed"]',pg).forEach(e=>e.removeAttribute('data-go'));setV('Investment',g.n);setV('Amount to link',fm(g.a,b));setV('Remaining unallocated value',fm(g.max-g.a,b));setV('Goal progress after linking',`${fx(v,b)} of ${fx(G.t,b)} · ${Math.min(100,Math.round(v/G.t*100))}%`);
   act(btn(T('Confirm allocation')),()=>{G.v=r2(v);G.nm=g.n;G.la=g.a;S.gl=null;go('Goal · Link · Confirmed',{},{replace:1})});goalTexts()};
 HK['Goal · Link · Confirmed']=()=>{const G=goal(),b=BASE();setV('Linked investment',short(G.nm||'VOO · Vanguard S&P 500 ETF'));setV('Goal value',fm(G.v||5000,b));setV('Progress',`${G.v?gp():17}% of ${fx(G.t,b)}`);set(TR(/^R5,000 of your existing holding/),`${fx(G.la||5000,b)} of your existing holding is now linked to this goal.`);goalTexts()};
